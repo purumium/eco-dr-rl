@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eco DR City - 공동주택 에너지 DR 강화학습 게임</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#eef4f8;color:#0f172a;font-family:Arial,'Malgun Gothic',sans-serif}
+    .app{max-width:1480px;margin:0 auto;padding:24px}
+    .hero{background:linear-gradient(135deg,#0ea66b,#0ea5e9);color:white;border-radius:30px;padding:30px;display:grid;grid-template-columns:1.5fr 1fr;gap:20px;box-shadow:0 20px 50px rgba(15,23,42,.18)}
+    h1{margin:0 0 10px;font-size:36px}
+    .hero p{font-size:17px;line-height:1.55;opacity:.95}
+    .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+    button,select,input{font-family:inherit}
+    button{border:0;border-radius:14px;padding:12px 16px;font-weight:800;cursor:pointer;background:white;color:#047857}
+    button.primary{background:#4338ca;color:white}
+    button.dark{background:#0f172a;color:white}
+    button.warn{background:#f97316;color:white}
+    button.all{background:#7c3aed;color:white}
+    button:disabled{background:#cbd5e1;color:#64748b}
+    .kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .kpi{background:rgba(255,255,255,.18);border-radius:20px;padding:16px}
+    .kpi small{opacity:.8}
+    .kpi b{display:block;font-size:30px;margin-top:8px}
+    .row{display:grid;grid-template-columns:1.7fr 1fr;gap:20px;margin-top:20px}
+    .panel{background:white;border-radius:26px;padding:22px;box-shadow:0 12px 30px rgba(15,23,42,.08)}
+    .panel h2{margin:0 0 8px}
+    .muted{color:#64748b;margin:0 0 16px}
+    .control{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px}
+    .field{background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;padding:12px}
+    .field label{display:block;font-size:12px;color:#64748b;font-weight:700;margin-bottom:6px}
+    .field input,.field select{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:9px}
+    .metric-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:18px}
+    .metric{background:#f1f5f9;border-radius:18px;padding:14px}
+    .metric p{margin:0;color:#64748b;font-size:13px}
+    .metric b{display:block;font-size:23px;margin-top:6px}
+    .progress{height:9px;background:#cbd5e1;border-radius:99px;overflow:hidden;margin-top:10px}
+    .progress div{height:100%;background:#10b981;border-radius:99px;transition:width .3s}
+    .chart{height:220px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:22px;padding:16px;margin-top:18px;display:flex;align-items:end;gap:8px}
+    .barwrap{height:100%;flex:1;display:flex;flex-direction:column;align-items:center}
+    .bar{margin-top:auto;width:100%;border-radius:10px 10px 0 0;background:linear-gradient(0deg,#0ea5e9,#10b981);transition:height .3s}
+    .barwrap span{font-size:11px;color:#64748b;margin-top:6px}
+    .algos{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+    .algo{border:2px solid #e2e8f0;border-radius:22px;padding:18px;background:#fff;cursor:pointer;transition:border-color .2s,background .2s}
+    .algo.active{border-color:#10b981;background:#ecfdf5}
+    .algo h3{margin:0 0 10px}
+    .badge{display:inline-block;border-radius:999px;padding:5px 10px;background:#e0f2fe;color:#0369a1;font-size:12px;font-weight:800}
+    .badge.ql{background:#fef9c3;color:#854d0e}
+    .badge.dqn{background:#e0f2fe;color:#0369a1}
+    .badge.a2c{background:#fce7f3;color:#9d174d}
+    .state-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+    .state{background:#f1f5f9;border-radius:14px;padding:12px;text-align:center}
+    .state small{display:block;color:#64748b}
+    .state b{font-size:20px}
+    .mission{display:flex;justify-content:space-between;gap:12px;padding:14px;border:1px solid #e2e8f0;border-radius:16px;margin-top:10px}
+    .mission.done{background:#ecfdf5;border-color:#a7f3d0}
+    .mission p{margin:5px 0;color:#64748b;font-size:13px}
+    .rank{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:10px;background:#f8fafc;border-radius:16px;padding:12px;margin-top:10px}
+    .rank span{background:linear-gradient(135deg,#f59e0b,#f97316);color:white;width:36px;height:36px;border-radius:99px;display:grid;place-items:center;font-weight:900}
+    .rank p{margin:4px 0 0;color:#64748b;font-size:13px}
+    table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+    th,td{padding:9px;border-bottom:1px solid #e2e8f0;text-align:right}
+    th:first-child,td:first-child{text-align:left}
+    th{background:#f1f5f9;color:#475569}
+    .log{height:190px;overflow:auto;background:#0f172a;color:#d1fae5;border-radius:18px;padding:14px;font-size:13px;line-height:1.55}
+    .compare{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .compare .kpi{background:#f8fafc;color:#0f172a}
+    .footer{margin:20px 0;color:#64748b;font-size:13px}
+
+    /* ── 멀티-알고 실시간 차트 ── */
+    .multi-chart-wrap{margin-top:18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:22px;padding:16px}
+    .multi-chart-wrap h3{margin:0 0 12px;font-size:14px;color:#475569}
+    .line-chart{position:relative;height:180px}
+    .line-chart canvas{width:100%!important;height:180px!important}
+
+    /* ── 알고별 step bar ── */
+    .algo-bars{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+    .algo-bar-item{background:#f1f5f9;border-radius:14px;padding:10px}
+    .algo-bar-item small{color:#64748b;font-size:12px}
+    .algo-bar-item b{display:block;font-size:16px;margin:4px 0}
+    .algo-bar-item .prog-wrap{height:7px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+    .algo-bar-item .prog-fill{height:100%;border-radius:99px;transition:width .3s}
+    .prog-ql{background:#f59e0b}
+    .prog-dqn{background:#0ea5e9}
+    .prog-a2c{background:#ec4899}
+
+    /* ── 보상 비교 바 차트 ── */
+    .reward-bars{display:flex;align-items:flex-end;gap:16px;height:140px;margin-top:14px;padding:0 8px}
+    .reward-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+    .reward-bar-col .rbar{width:100%;border-radius:10px 10px 0 0;min-height:4px;transition:height .4s}
+    .reward-bar-col span{font-size:12px;color:#64748b;font-weight:700}
+    .reward-bar-col b{font-size:13px}
+    .rbar-ql{background:linear-gradient(0deg,#f59e0b,#fbbf24)}
+    .rbar-dqn{background:linear-gradient(0deg,#0ea5e9,#38bdf8)}
+    .rbar-a2c{background:linear-gradient(0deg,#ec4899,#f472b6)}
+
+    /* ── 현재 Step 행동 표시 ── */
+    .action-row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+    .action-chip{border-radius:99px;padding:6px 14px;font-size:13px;font-weight:700;border:2px solid transparent}
+    .action-chip.ql{background:#fef9c3;border-color:#f59e0b;color:#854d0e}
+    .action-chip.dqn{background:#e0f2fe;border-color:#0ea5e9;color:#0369a1}
+    .action-chip.a2c{background:#fce7f3;border-color:#ec4899;color:#9d174d}
+
+    @media(max-width:1100px){
+      .hero,.row,.algos{grid-template-columns:1fr}
+      .metric-grid,.control,.state-grid,.compare,.algo-bars{grid-template-columns:1fr 1fr 1fr}
+      .kpis{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== HERO ===== -->
+  <section class="hero">
+    <div>
+      <h1>Eco DR City | 공동주택 에너지 DR 강화학습 게임</h1>
+      <p>공동주택의 시간·전력·이전 전력·주민 불쾌도·DR 이벤트 상태를 기반으로 Q-Learning, DQN, A2C 에이전트가 절전 행동을 학습하고 비교합니다.</p>
+      <div class="btns">
+        <button class="primary" onclick="stepSelected()">선택 알고리즘 1 Step</button>
+        <button onclick="runEpisode()">1 Episode 실행</button>
+        <button class="all" onclick="stepAllAlgos()">전체 알고리즘 1 Step</button>
+        <button class="dark" onclick="toggleAuto()" id="autoBtn">자동학습 시작</button>
+        <button class="warn" onclick="resetAll()">전체 초기화</button>
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><small>현재 선택 알고리즘</small><b id="kpiAlgo">Q-Learning</b></div>
+      <div class="kpi"><small>현재 전력</small><b id="kpiPower">50.0kW</b></div>
+      <div class="kpi"><small>누적 보상</small><b id="kpiReward">0.0</b></div>
+      <div class="kpi"><small>DR 목표 달성률</small><b id="kpiGoal">0%</b></div>
+    </div>
+  </section>
+
+  <!-- ===== 실험 설정 ===== -->
+  <section class="panel" style="margin-top:20px">
+    <h2>실험 설정</h2>
+    <p class="muted">보상 함수: R = α × E_save − β × D_user − γ × P_peak</p>
+    <div class="control">
+      <div class="field">
+        <label>알고리즘 선택 (단독 조작)</label>
+        <select id="algoSelect" onchange="selectAlgo(this.value)">
+          <option>Q-Learning</option><option>DQN</option><option>A2C</option>
+        </select>
+      </div>
+      <div class="field"><label>α 에너지 절감 보상</label><input id="alpha" type="number" step="0.1" value="1.0"></div>
+      <div class="field"><label>β 불쾌도 패널티</label><input id="beta" type="number" step="0.1" value="0.8"></div>
+      <div class="field"><label>γ 피크 패널티</label><input id="gamma" type="number" step="0.1" value="0.1"></div>
+      <div class="field">
+        <label>자동학습 속도: <span id="speedLabel">400ms</span></label>
+        <input id="speedSlider" type="range" min="100" max="2000" step="100" value="400"
+          oninput="document.getElementById('speedLabel').innerText=this.value+'ms'; restartAutoIfRunning()">
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 환경 상태 + 미션 ===== -->
+  <section class="row">
+    <div class="panel">
+      <h2>공동주택 DR 환경 상태</h2>
+      <p class="muted">State = [time, power, power_prev, discomfort, dr_event]</p>
+      <div class="metric-grid">
+        <div class="metric"><p>시간</p><b id="time">0시</b><div class="progress"><div id="timeP" style="width:0%"></div></div></div>
+        <div class="metric"><p>현재 전력</p><b id="power">50.0</b><div class="progress"><div id="powerP" style="width:25%"></div></div></div>
+        <div class="metric"><p>이전 전력</p><b id="prevPower">50.0</b><div class="progress"><div id="prevPowerP" style="width:25%"></div></div></div>
+        <div class="metric"><p>주민 불쾌도</p><b id="discomfort">0.0</b><div class="progress"><div id="discomfortP" style="width:0%"></div></div></div>
+        <div class="metric"><p>DR 이벤트</p><b id="drEvent">OFF</b><div class="progress"><div id="drP" style="width:0%"></div></div></div>
+      </div>
+
+      <!-- 현재 스텝 행동 칩 -->
+      <div style="margin-top:14px">
+        <p class="muted" style="margin-bottom:6px;font-size:13px">현재 스텝 선택 행동</p>
+        <div class="action-row">
+          <div class="action-chip ql">QL: <span id="qlActChip">-</span></div>
+          <div class="action-chip dqn">DQN: <span id="dqnActChip">-</span></div>
+          <div class="action-chip a2c">A2C: <span id="a2cActChip">-</span></div>
+        </div>
+      </div>
+
+      <div class="chart" id="powerChart"></div>
+    </div>
+
+    <div class="panel">
+      <h2>게임 미션</h2>
+      <p class="muted">미션 실행 시 보상·절감률·랭킹에 반영됩니다.</p>
+      <div id="missions"></div>
+    </div>
+  </section>
+
+  <!-- ===== 알고리즘 카드 ===== -->
+  <section class="algos">
+    <div class="algo active" id="card-Q-Learning" onclick="selectAlgo('Q-Learning')">
+      <span class="badge ql">Tabular Off-policy</span>
+      <h3>Q-Learning</h3>
+      <p class="muted">이산 상태 Q-table 기반. ε-greedy로 탐험 후 최대 Q 행동 선택.</p>
+      <div class="state-grid">
+        <div class="state"><small>Episode</small><b id="qlEp">0</b></div>
+        <div class="state"><small>ε (탐험율)</small><b id="qlEps">0.30</b></div>
+        <div class="state"><small>최근 행동</small><b id="qlAct">-</b></div>
+        <div class="state"><small>평균 보상</small><b id="qlAvg">0.0</b></div>
+      </div>
+    </div>
+    <div class="algo" id="card-DQN" onclick="selectAlgo('DQN')">
+      <span class="badge dqn">DQN 개념 단순화</span>
+      <h3>DQN</h3>
+      <p class="muted">DQN 개념을 브라우저에서 실행 가능하도록 선형 Q 근사와 replay buffer로 단순화한 교육용 시뮬레이션.</p>
+      <div class="state-grid">
+        <div class="state"><small>Episode</small><b id="dqnEp">0</b></div>
+        <div class="state"><small>ε (탐험율)</small><b id="dqnEps">0.30</b></div>
+        <div class="state"><small>최근 행동</small><b id="dqnAct">-</b></div>
+        <div class="state"><small>평균 보상</small><b id="dqnAvg">0.0</b></div>
+      </div>
+    </div>
+    <div class="algo" id="card-A2C" onclick="selectAlgo('A2C')">
+      <span class="badge a2c">A2C 개념 단순화</span>
+      <h3>A2C</h3>
+      <p class="muted">Actor와 Critic을 Advantage로 갱신하는 교육용 단순화 구현입니다.</p>
+      <div class="state-grid">
+        <div class="state"><small>Episode</small><b id="a2cEp">0</b></div>
+        <div class="state"><small>Entropy</small><b id="a2cEnt">1.61</b></div>
+        <div class="state"><small>최근 행동</small><b id="a2cAct">-</b></div>
+        <div class="state"><small>평균 보상</small><b id="a2cAvg">0.0</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 실시간 비교 섹션 ===== -->
+  <section class="row" style="margin-top:20px">
+    <div class="panel">
+      <h2>알고리즘별 성능 비교</h2>
+      <div class="compare">
+        <div class="kpi" style="background:#fef9c3;color:#0f172a"><small>Q-Learning 평균 보상</small><b id="cql" style="color:#b45309">0.0</b></div>
+        <div class="kpi" style="background:#e0f2fe;color:#0f172a"><small>DQN 평균 보상</small><b id="cdqn" style="color:#0369a1">0.0</b></div>
+        <div class="kpi" style="background:#fce7f3;color:#0f172a"><small>A2C 평균 보상</small><b id="ca2c" style="color:#9d174d">0.0</b></div>
+      </div>
+
+      <!-- 보상 막대 비교 -->
+      <div class="reward-bars" id="rewardBars">
+        <div class="reward-bar-col">
+          <b id="qlBarVal">0.0</b>
+          <div class="rbar rbar-ql" id="qlBar" style="height:4px"></div>
+          <span>Q-Learning</span>
+        </div>
+        <div class="reward-bar-col">
+          <b id="dqnBarVal">0.0</b>
+          <div class="rbar rbar-dqn" id="dqnBar" style="height:4px"></div>
+          <span>DQN</span>
+        </div>
+        <div class="reward-bar-col">
+          <b id="a2cBarVal">0.0</b>
+          <div class="rbar rbar-a2c" id="a2cBar" style="height:4px"></div>
+          <span>A2C</span>
+        </div>
+      </div>
+
+      <!-- 에피소드별 보상 학습 곡선 (3개 동시) -->
+      <div class="multi-chart-wrap">
+        <h3>에피소드별 평균 보상 학습 곡선 (최근 30 에피소드)</h3>
+        <div class="line-chart">
+          <canvas id="lineCanvas"></canvas>
+        </div>
+        <div style="display:flex;gap:16px;margin-top:8px;font-size:12px">
+          <span style="color:#f59e0b;font-weight:700">● Q-Learning</span>
+          <span style="color:#0ea5e9;font-weight:700">● DQN</span>
+          <span style="color:#ec4899;font-weight:700">● A2C</span>
+        </div>
+      </div>
+
+      <!-- 현재 스텝별 전력 사용량 -->
+      <div class="chart" id="powerChart2" style="margin-top:12px"></div>
+    </div>
+
+    <div class="panel">
+      <h2>동별 랭킹</h2>
+      <div id="ranking"></div>
+
+      <!-- 행동 분포 통계 -->
+      <div style="margin-top:20px">
+        <h2 style="margin-bottom:8px">행동 분포 (최근 에피소드)</h2>
+        <p class="muted" style="margin-bottom:10px">각 알고리즘의 행동 선택 빈도</p>
+        <div id="actionDist"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 알고별 실시간 진행 바 ===== -->
+  <section class="panel" style="margin-top:20px">
+    <h2>알고리즘별 실시간 진행 현황</h2>
+    <p class="muted">현재 에피소드 내 Step 진행 · 누적 절감량 · Q-table/네트워크 탐험율</p>
+    <div class="algo-bars">
+      <div class="algo-bar-item">
+        <small>Q-Learning · Step 진행</small>
+        <b id="qlStep">0/24</b>
+        <div class="prog-wrap"><div class="prog-fill prog-ql" id="qlStepBar" style="width:0%"></div></div>
+        <small style="margin-top:6px;display:block">누적 절감: <b id="qlSave">0.0</b> kW</small>
+      </div>
+      <div class="algo-bar-item">
+        <small>DQN · Step 진행</small>
+        <b id="dqnStep">0/24</b>
+        <div class="prog-wrap"><div class="prog-fill prog-dqn" id="dqnStepBar" style="width:0%"></div></div>
+        <small style="margin-top:6px;display:block">누적 절감: <b id="dqnSave">0.0</b> kW</small>
+      </div>
+      <div class="algo-bar-item">
+        <small>A2C · Step 진행</small>
+        <b id="a2cStep">0/24</b>
+        <div class="prog-wrap"><div class="prog-fill prog-a2c" id="a2cStepBar" style="width:0%"></div></div>
+        <small style="margin-top:6px;display:block">누적 절감: <b id="a2cSave">0.0</b> kW</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 학습 테이블 + 로그 ===== -->
+  <section class="row" style="margin-top:20px">
+    <div class="panel">
+      <h2>학습 테이블 / 네트워크 값</h2>
+      <p class="muted">선택된 알고리즘의 내부 학습값 일부를 표시합니다.</p>
+      <div id="tableBox"></div>
+    </div>
+    <div class="panel">
+      <h2>실행 로그</h2>
+      <div class="log" id="log"></div>
+    </div>
+  </section>
+
+
+</div>
+
+<script>
+// =========================================================
+// 데이터 정의
+// =========================================================
+const $ = (id) => document.getElementById(id);
+const setText = (id, value) => { const el = $(id); if (el) el.innerText = value; };
+
+const actions=[
+  {id:0,name:'Maintain',    save:0,  disc:0},
+  {id:1,name:'Lighting Ctrl',save:5,  disc:1},
+  {id:2,name:'Cooling Ctrl', save:15, disc:3},
+  {id:3,name:'EV Delay',     save:10, disc:0.5},
+  {id:4,name:'Auto DR',      save:25, disc:5}
+];
+const missions=[
+  {id:1,title:'냉방 온도 조정',  desc:'세대 냉방 온도를 1℃ 높입니다.',point:300,reduction:4,done:false},
+  {id:2,title:'대기전력 차단',   desc:'사용하지 않는 가전 대기전력을 차단합니다.',point:150,reduction:2,done:false},
+  {id:3,title:'공용부 조명 절감',desc:'복도·주차장 조명을 절전 모드로 전환합니다.',point:250,reduction:3,done:false},
+  {id:4,title:'주민 참여 캠페인',desc:'세대 참여율을 높여 단지 절감률을 향상합니다.',point:500,reduction:5,done:false}
+];
+let buildings=[{name:'101동',p:1250,r:14},{name:'102동',p:980,r:11},{name:'103동',p:1120,r:12},{name:'104동',p:760,r:8}];
+
+// =========================================================
+// 상태 & 에이전트
+// =========================================================
+// 각 알고리즘은 독립 환경 상태를 가짐
+let envs = {};
+let selected = 'Q-Learning';
+let auto = null;
+let powerHistory = [];  // 선택된 알고 전력 히스토리
+let agents = {};
+let actionCounts = {}; // 행동 분포 카운터
+
+function rnd(a,b){ return a + Math.random()*(b-a); }
+function norm(s){ return [s.time/24, s.power/100, s.prev/100, s.discomfort/50, s.dr]; }
+function stateKey(s){ return [Math.floor(s.time/4), Math.floor(s.power/20), Math.floor(s.prev/20), Math.floor(s.discomfort/10), s.dr].join('|'); }
+
+function resetEnvFor(name){
+  const p = 50 + rnd(-10,10);
+  envs[name] = {time:0, power:p, prev:p, discomfort:0, dr:Math.random()<.3?1:0, totalReward:0, totalSave:0, stepSave:0, powerHistory:[p]};
+}
+
+function createAgent(name){
+  actionCounts[name] = [0,0,0,0,0];
+  return {
+    name,
+    episode: 0,
+    epsilon: 0.3,
+    rewards: [],
+    lastAction: '-',
+    // Q-Learning
+    q: {},
+    // DQN
+    w: Array.from({length:5}, ()=> Array(5).fill(0).map(()=>rnd(-.05,.05))),
+    // A2C
+    actor:  Array.from({length:5}, ()=> Array(5).fill(0).map(()=>rnd(-.05,.05))),
+    critic: Array(5).fill(0),
+    buffer: [],
+    entropy: 1.61
+  };
+}
+
+function ensureQ(agent,key){ if(!agent.q[key]) agent.q[key]=Array(5).fill(0); return agent.q[key]; }
+function softmax(vals){ const m=Math.max(...vals), ex=vals.map(v=>Math.exp(v-m)), sum=ex.reduce((a,b)=>a+b,0); return ex.map(v=>v/sum); }
+function dot(a,b){ return a.reduce((s,v,i)=>s+v*b[i],0); }
+
+function selectAction(agent, s){
+  const x = norm(s), key = stateKey(s);
+  if(agent.name==='Q-Learning'){
+    let q = ensureQ(agent,key);
+    if(Math.random()<agent.epsilon) return Math.floor(Math.random()*5);
+    return q.indexOf(Math.max(...q));
+  }
+  if(agent.name==='DQN'){
+    if(Math.random()<agent.epsilon) return Math.floor(Math.random()*5);
+    let qs = agent.w.map(w=>dot(w,x));
+    return qs.indexOf(Math.max(...qs));
+  }
+  // A2C
+  let prefs = agent.actor.map(w=>dot(w,x));
+  let probs = softmax(prefs);
+  agent.entropy = -(probs.reduce((s,p)=>s+p*Math.log(p+1e-9),0));
+  let r=Math.random(), acc=0;
+  for(let i=0;i<probs.length;i++){ acc+=probs[i]; if(r<acc) return i; }
+  return 4;
+}
+
+function envStep(name, aid){
+  const alpha = +document.getElementById('alpha').value;
+  const beta  = +document.getElementById('beta').value;
+  const gamma = +document.getElementById('gamma').value;
+  const env   = envs[name];
+  env.time++;
+  env.prev = env.power;
+  const baseline = (env.time>=18 && env.time<=22) ? 70 : 50;
+  const action = actions[aid];
+  const sensitivity = rnd(.8,1.5);
+  let save = Math.max(0, action.save + rnd(-action.save*.25, action.save*.25));
+  const discStep = action.disc * sensitivity; // 이번 스텝 불쾌도 증분
+  env.discomfort += discStep;
+  env.power = Math.max(0, baseline - save);
+  env.powerHistory.push(env.power);
+  if(env.powerHistory.length>24) env.powerHistory.shift();
+  const peakThreshold = env.dr ? 70 : 90;
+  const peak = Math.max(0, env.power - peakThreshold);
+  // 보상: 누적 불쾌도 대신 스텝 증분(discStep) 사용 → β 효과가 매 스텝 반영됨
+  const reward = alpha*save - beta*discStep - gamma*peak;
+  env.discomfort = Math.max(0, env.discomfort - 1.5);
+  env.totalReward += reward;
+  env.totalSave   += save;
+  env.stepSave     = save;
+  actionCounts[name][aid]++;
+  return {reward, save, done: env.time>=24, actionName: action.name};
+}
+
+function learn(agent, s, a, r, ns, done){
+  const x=norm(s), nx=norm(ns), lr=.08, discount=.9;
+  if(agent.name==='Q-Learning'){
+    let k=stateKey(s), nk=stateKey(ns), q=ensureQ(agent,k), nq=ensureQ(agent,nk);
+    let target = r + (done?0:discount*Math.max(...nq));
+    q[a] += .25*(target-q[a]);
+  } else if(agent.name==='DQN'){
+    let qs=agent.w.map(w=>dot(w,x)), nqs=agent.w.map(w=>dot(w,nx));
+    let target=r+(done?0:discount*Math.max(...nqs));
+    let err=target-qs[a];
+    for(let i=0;i<5;i++) agent.w[a][i] += lr*err*x[i];
+    agent.buffer.push({s,a,r,ns,done});
+    if(agent.buffer.length>100) agent.buffer.shift();
+    // Experience Replay: 버퍼에 샘플이 충분하면 랜덤 미니배치로 추가 학습
+    if(agent.buffer.length >= 8){
+      const batch = Array.from({length:4}, ()=> agent.buffer[Math.floor(Math.random()*agent.buffer.length)]);
+      batch.forEach(exp=>{
+        const bx=norm(exp.s), bnx=norm(exp.ns);
+        const bqs=agent.w.map(w=>dot(w,bx)), bnqs=agent.w.map(w=>dot(w,bnx));
+        const bt=exp.r+(exp.done?0:discount*Math.max(...bnqs));
+        const be=bt-bqs[exp.a];
+        for(let i=0;i<5;i++) agent.w[exp.a][i] += (lr*0.5)*be*bx[i];
+      });
+    }
+  } else {
+    // A2C: Critic은 lr*2로 더 빠르게 수렴, Actor는 lr 유지
+    const lrCritic = lr * 2;
+    let v=dot(agent.critic,x), nv=dot(agent.critic,nx), adv=r+(done?0:discount*nv)-v;
+    for(let i=0;i<5;i++){ agent.critic[i]+=lrCritic*adv*x[i]; agent.actor[a][i]+=lr*adv*x[i]; }
+  }
+}
+
+function stepAlgo(name){
+  const agent = agents[name];
+  const s = {...envs[name]};
+  const a = selectAction(agent, s);
+  const res = envStep(name, a);
+  const ns = {...envs[name]};
+  learn(agent, s, a, res.reward, ns, res.done);
+  agent.lastAction = res.actionName;
+  if(res.done){
+    agent.episode++;
+    agent.rewards.push(envs[name].totalReward);
+    agent.epsilon = Math.max(.05, agent.epsilon*.98);
+    log(`${name} Ep${agent.episode} 종료 | R=${envs[name].totalReward.toFixed(1)} | save=${envs[name].totalSave.toFixed(1)}`);
+    resetEnvFor(name);
+  } else {
+    log(`${name} Step${envs[name].time}: ${res.actionName} | r=${res.reward.toFixed(1)}`);
+  }
+  if(name===selected) powerHistory = buildPowerHist(name);
+  render();
+}
+
+function buildPowerHist(name){
+  return (envs[name].powerHistory || [envs[name].power]).slice(-24);
+}
+
+// 전체 3 알고 동시 1 step
+function stepAllAlgos(){
+  ['Q-Learning','DQN','A2C'].forEach(n=>stepAlgo(n));
+}
+
+function stepSelected(){ stepAlgo(selected); }
+
+function runEpisode(){
+  const startEp = agents[selected].episode;
+  let guard = 0;
+  while(agents[selected].episode === startEp && guard < 30){
+    stepAlgo(selected); guard++;
+  }
+}
+
+function toggleAuto(){
+  if(auto){ clearInterval(auto); auto=null; document.getElementById('autoBtn').innerText='자동학습 시작'; }
+  else {
+    const ms = +document.getElementById('speedSlider').value;
+    auto=setInterval(()=>stepAllAlgos(), ms);
+    document.getElementById('autoBtn').innerText='자동학습 중지';
+  }
+}
+
+function restartAutoIfRunning(){
+  if(!auto) return;
+  clearInterval(auto);
+  const ms = +document.getElementById('speedSlider').value;
+  auto = setInterval(()=>stepAllAlgos(), ms);
+}
+
+function selectAlgo(name){
+  selected=name;
+  document.getElementById('algoSelect').value=name;
+  render();
+}
+
+function completeMission(id){
+  let m=missions.find(x=>x.id===id);
+  if(!m||m.done) return;
+  m.done=true;
+  buildings[0].p += m.point;
+  buildings[0].r += m.reduction;
+  // 미션 포인트를 에피소드 평균 보상 스케일(1 에피소드 ≈ 24 step)에 맞게 정규화
+  ['Q-Learning','DQN','A2C'].forEach(n=>{ envs[n].totalReward += m.point / 300; });
+  log(`미션 완료: ${m.title} +${m.point}P`);
+  render();
+}
+
+function avg(arr){ return arr.length ? arr.slice(-20).reduce((a,b)=>a+b,0)/Math.min(20,arr.length) : 0; }
+
+function resetAll(){
+  if(auto){
+    clearInterval(auto);
+    auto=null;
+    setText('autoBtn','자동학습 시작');
+  }
+  agents = {
+    'Q-Learning': createAgent('Q-Learning'),
+    'DQN':        createAgent('DQN'),
+    'A2C':        createAgent('A2C')
+  };
+  missions.forEach(m=>m.done=false);
+  buildings=[{name:'101동',p:1250,r:14},{name:'102동',p:980,r:11},{name:'103동',p:1120,r:12},{name:'104동',p:760,r:8}];
+  ['Q-Learning','DQN','A2C'].forEach(n=>resetEnvFor(n));
+  powerHistory=[];
+  document.getElementById('log').innerHTML='';
+  log('시스템 초기화 완료');
+  render();
+}
+
+// =========================================================
+// 렌더링
+// =========================================================
+function render(){
+  const env = envs[selected];
+  const agent = agents[selected];
+  const q = agents['Q-Learning'], d = agents['DQN'], a = agents['A2C'];
+
+  // Hero KPIs
+  document.getElementById('kpiAlgo').innerText   = selected;
+  document.getElementById('kpiPower').innerText  = env.power.toFixed(1)+'kW';
+  document.getElementById('kpiReward').innerText = env.totalReward.toFixed(1);
+  document.getElementById('kpiGoal').innerText   = Math.min(100,Math.round(env.totalSave/50*100))+'%';
+
+  // State panel
+  document.getElementById('time').innerText       = env.time+'시';
+  document.getElementById('power').innerText      = env.power.toFixed(1);
+  document.getElementById('prevPower').innerText  = env.prev.toFixed(1);
+  document.getElementById('discomfort').innerText = env.discomfort.toFixed(1);
+  document.getElementById('drEvent').innerText    = env.dr?'ON':'OFF';
+  document.getElementById('timeP').style.width       = (env.time/24*100)+'%';
+  document.getElementById('powerP').style.width      = Math.min(100,env.power/100*100)+'%';
+  document.getElementById('prevPowerP').style.width  = Math.min(100,env.prev/100*100)+'%';
+  document.getElementById('discomfortP').style.width = Math.min(100,env.discomfort/50*100)+'%';
+  document.getElementById('drP').style.width         = (env.dr?100:0)+'%';
+
+  // Action chips
+  document.getElementById('qlActChip').innerText  = q.lastAction;
+  document.getElementById('dqnActChip').innerText = d.lastAction;
+  document.getElementById('a2cActChip').innerText = a.lastAction;
+
+  // Algo cards
+  ['Q-Learning','DQN','A2C'].forEach(n=>document.getElementById('card-'+n).classList.toggle('active',n===selected));
+  setText('qlEp', q.episode); setText('qlEps', q.epsilon.toFixed(2)); setText('qlAct', q.lastAction); setText('qlAvg', avg(q.rewards).toFixed(1));
+  setText('dqnEp', d.episode); setText('dqnEps', d.epsilon.toFixed(2)); setText('dqnAct', d.lastAction); setText('dqnAvg', avg(d.rewards).toFixed(1));
+  setText('a2cEp', a.episode); setText('a2cEnt', a.entropy.toFixed(2)); setText('a2cAct', a.lastAction); setText('a2cAvg', avg(a.rewards).toFixed(1));
+
+  // Compare
+  const ql_avg=avg(q.rewards), dqn_avg=avg(d.rewards), a2c_avg=avg(a.rewards);
+  setText('cql', ql_avg.toFixed(1)); setText('cdqn', dqn_avg.toFixed(1)); setText('ca2c', a2c_avg.toFixed(1));
+
+  // Reward bars
+  const maxR = Math.max(1, Math.abs(ql_avg), Math.abs(dqn_avg), Math.abs(a2c_avg));
+  const toH = v => Math.max(4, Math.min(110, (Math.abs(v)/maxR)*110));
+  document.getElementById('qlBarVal').innerText  = ql_avg.toFixed(1);
+  document.getElementById('dqnBarVal').innerText = dqn_avg.toFixed(1);
+  document.getElementById('a2cBarVal').innerText = a2c_avg.toFixed(1);
+  document.getElementById('qlBar').style.height  = toH(ql_avg)+'px';
+  document.getElementById('dqnBar').style.height = toH(dqn_avg)+'px';
+  document.getElementById('a2cBar').style.height = toH(a2c_avg)+'px';
+
+  // 진행 바
+  const qlE=envs['Q-Learning'], dqnE=envs['DQN'], a2cE=envs['A2C'];
+  document.getElementById('qlStep').innerText  = qlE.time+'/24';
+  document.getElementById('dqnStep').innerText = dqnE.time+'/24';
+  document.getElementById('a2cStep').innerText = a2cE.time+'/24';
+  document.getElementById('qlStepBar').style.width  = (qlE.time/24*100)+'%';
+  document.getElementById('dqnStepBar').style.width = (dqnE.time/24*100)+'%';
+  document.getElementById('a2cStepBar').style.width = (a2cE.time/24*100)+'%';
+  document.getElementById('qlSave').innerText  = qlE.totalSave.toFixed(1);
+  document.getElementById('dqnSave').innerText = dqnE.totalSave.toFixed(1);
+  document.getElementById('a2cSave').innerText = a2cE.totalSave.toFixed(1);
+
+  // 전력 bar chart (선택 알고)
+  powerHistory = buildPowerHist(selected);
+  renderBarChart('powerChart', powerHistory, 100, powerHistory.map((_,i)=>String(i+1)));
+  renderBarChart('powerChart2', [qlE.power, dqnE.power, a2cE.power], 100, ['QL','DQN','A2C'], ['#f59e0b','#0ea5e9','#ec4899']);
+
+  // 라인 차트
+  drawLineChart();
+
+  // 기타
+  renderMissions();
+  renderRanking();
+  renderActionDist();
+  renderTable(agent);
+}
+
+function renderBarChart(id, data, maxv, labels, colors){
+  const el = document.getElementById(id);
+  el.innerHTML = data.map((v,i)=>`
+    <div class="barwrap">
+      <div class="bar" style="height:${Math.max(3,Math.min(100,Math.abs(v)/maxv*100))}%;background:${colors?colors[i]:'linear-gradient(0deg,#0ea5e9,#10b981)'}"></div>
+      <span>${labels?labels[i]:i+1}</span>
+    </div>`).join('');
+}
+
+function drawLineChart(){
+  const canvas = document.getElementById('lineCanvas');
+  if(!canvas) return;
+  const W = canvas.parentElement.clientWidth || 600;
+  const H = 180;
+  canvas.width  = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+
+  const q=agents['Q-Learning'], d=agents['DQN'], a=agents['A2C'];
+  const series = [
+    {rewards: q.rewards, color:'#f59e0b'},
+    {rewards: d.rewards, color:'#0ea5e9'},
+    {rewards: a.rewards, color:'#ec4899'}
+  ];
+
+  const N = 30;
+  let allVals = [];
+  series.forEach(s=>{ allVals.push(...s.rewards.slice(-N)); });
+  if(!allVals.length){ ctx.fillStyle='#94a3b8'; ctx.font='14px Arial'; ctx.fillText('에피소드 종료 후 학습 곡선이 표시됩니다.',W/2-130,H/2); return; }
+
+  const minV = Math.min(...allVals) - 1;
+  const maxV = Math.max(...allVals) + 1;
+  const pad = {l:40,r:16,t:10,b:24};
+
+  // grid
+  ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const y = pad.t + (H-pad.t-pad.b)*i/4;
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(W-pad.r,y); ctx.stroke();
+    const val = maxV - (maxV-minV)*i/4;
+    ctx.fillStyle='#94a3b8'; ctx.font='11px Arial'; ctx.textAlign='right';
+    ctx.fillText(val.toFixed(0), pad.l-4, y+4);
+  }
+
+  series.forEach(({rewards, color})=>{
+    const data = rewards.slice(-N);
+    if(!data.length) return;
+    ctx.strokeStyle = color; ctx.lineWidth=2.5; ctx.lineJoin='round';
+    if(data.length >= 2){
+      ctx.beginPath();
+      data.forEach((v,i)=>{
+        const x = pad.l + (W-pad.l-pad.r)*i/(data.length-1);
+        const y = pad.t + (H-pad.t-pad.b)*(1-(v-minV)/(maxV-minV));
+        i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+    }
+    // 마지막 점 항상 표시 (데이터 1개일 때도)
+    const lx = data.length >= 2
+      ? pad.l + (W-pad.l-pad.r)*(data.length-1)/(data.length-1)
+      : pad.l + (W-pad.l-pad.r)*0.5;
+    const ly = pad.t + (H-pad.t-pad.b)*(1-(data[data.length-1]-minV)/(maxV-minV));
+    ctx.fillStyle=color; ctx.beginPath(); ctx.arc(lx,ly,5,0,2*Math.PI); ctx.fill();
+  });
+}
+
+function renderMissions(){
+  document.getElementById('missions').innerHTML = missions.map(m=>`
+    <div class="mission ${m.done?'done':''}">
+      <div><b>${m.title}</b><p>${m.desc}</p><small>+${m.point}P / 절감률 +${m.reduction}%</small></div>
+      <button ${m.done?'disabled':''} onclick="completeMission(${m.id})">${m.done?'완료':'실행'}</button>
+    </div>`).join('');
+}
+
+function renderRanking(){
+  const arr = [...buildings].sort((a,b)=>b.p-a.p);
+  document.getElementById('ranking').innerHTML = arr.map((r,i)=>`
+    <div class="rank">
+      <span>${i+1}</span>
+      <div><b>${r.name}</b><p>절감률 ${r.r}%</p></div>
+      <strong>${r.p.toLocaleString()}P</strong>
+    </div>`).join('');
+}
+
+function renderActionDist(){
+  const names = ['Q-Learning','DQN','A2C'];
+  const colors = {'Q-Learning':'#f59e0b','DQN':'#0ea5e9','A2C':'#ec4899'};
+  let html = '';
+  names.forEach(name=>{
+    const cnt = actionCounts[name] || [0,0,0,0,0];
+    const total = cnt.reduce((a,b)=>a+b,0) || 1;
+    html += `<div style="margin-bottom:10px"><b style="color:${colors[name]}">${name}</b>
+      <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap">
+      ${actions.map((ac,i)=>{
+        const pct = Math.round(cnt[i]/total*100);
+        return `<div style="flex:1;min-width:60px;background:#f1f5f9;border-radius:10px;padding:6px;text-align:center;font-size:12px">
+          <div style="height:30px;background:${colors[name]};opacity:${0.2+pct/100*0.8};border-radius:6px;margin-bottom:4px"></div>
+          <b>${pct}%</b><br><span style="color:#64748b">${ac.name.split(' ')[0]}</span>
+        </div>`;
+      }).join('')}
+      </div></div>`;
+  });
+  document.getElementById('actionDist').innerHTML = html;
+}
+
+function renderTable(agent){
+  let html='';
+  if(agent.name==='Q-Learning'){
+    const keys=Object.keys(agent.q).slice(-8);
+    html = '<table><tr><th>State Key</th>'+actions.map(a=>`<th>${a.name}</th>`).join('')+'</tr>'+
+      keys.map(k=>`<tr><td>${k}</td>${agent.q[k].map(v=>`<td>${v.toFixed(2)}</td>`).join('')}</tr>`).join('')+'</table>';
+    if(!keys.length) html='<p class="muted">아직 Q-table 값이 없습니다. AI 학습을 실행하세요.</p>';
+  } else if(agent.name==='DQN'){
+    html='<table><tr><th>Action</th><th>w_time</th><th>w_power</th><th>w_prev</th><th>w_dis</th><th>w_dr</th></tr>'+
+      agent.w.map((w,i)=>`<tr><td>${actions[i].name}</td>${w.map(v=>`<td>${v.toFixed(3)}</td>`).join('')}</tr>`).join('')+'</table>';
+  } else {
+    html='<table><tr><th>Action</th><th>Actor1</th><th>Actor2</th><th>Actor3</th><th>Actor4</th><th>Actor5</th></tr>'+
+      agent.actor.map((w,i)=>`<tr><td>${actions[i].name}</td>${w.map(v=>`<td>${v.toFixed(3)}</td>`).join('')}</tr>`).join('')+'</table>';
+  }
+  document.getElementById('tableBox').innerHTML = html;
+}
+
+function log(msg){
+  const box = document.getElementById('log');
+  box.innerHTML = `<div>[${new Date().toLocaleTimeString()}] ${msg}</div>` + box.innerHTML;
+}
+
+// =========================================================
+// 초기화 실행
+// =========================================================
+resetAll();
+</script>
+</body>
+</html>
